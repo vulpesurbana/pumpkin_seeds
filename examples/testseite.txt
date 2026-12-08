@@ -1,0 +1,137 @@
+~~NOTOC~~
+====== Testseite: Kürbisbeet 2027 ======
+
+Diese Seite dient zum **Testen des Parsers**. Teil 1 ist eine ganz normale Wiki-Seite,
+wie sie im Alltag vorkommt. Teil 2 enthält bewusst //kniffige Grenzfälle//((Jeder
+Grenzfall beschreibt in einem Satz, was herauskommen soll.)).
+
+Zurück zur [[start|Startseite]] · Siehe auch [[projekte:garten:kompost]] und [[#Grenzfälle]].
+
+===== Teil 1: Eine normale Seite =====
+
+==== Planung ====
+
+Wir pflanzen dieses Jahr drei Sorten. Die Aussaat beginnt **Mitte April** im
+Gewächshaus, ausgepflanzt wird nach den Eisheiligen.\\
+Ansprechpartnerin für Fragen: <garten@example.org>
+
+^ Sorte          ^ Typ        ^ Reifezeit ^ Pflanzen ^
+| Hokkaido       | Speisekürbis |  100 Tage |       6 |
+| Butternut      | Speisekürbis |  120 Tage |       4 |
+| Atlantic Giant | Riesenkürbis |  130 Tage |       1 |
+^ Summe          ||              ::: |      11 |
+
+=== Aufgaben ===
+
+  - Saatgut bestellen
+  - Erde vorbereiten
+    * Kompost einarbeiten
+    * pH-Wert messen (Ziel: 6,0–6,8)
+  - Aussaat im Gewächshaus
+  - Auspflanzen
+
+=== Offene Fragen ===
+
+  * Reicht der Platz für den **Atlantic Giant**?
+  * Brauchen wir ein Netz gegen Schnecken? -> siehe [[..:schaedlinge]]
+  * <del>Gießplan erstellen</del> erledigt
+
+==== Bewässerung ====
+
+Das Bewässerungsskript läuft auf dem Raspberry Pi:
+
+<file python giessen.py>
+import time
+
+FEUCHTE_MIN = 35  # Prozent
+
+def giessen(sensor):
+    if sensor.feuchte() < FEUCHTE_MIN:
+        pumpe.an(sekunden=20)
+</file>
+
+Konfiguration für Home Assistant:
+
+<code yaml>
+automation:
+  - alias: "Kürbisbeet gießen"
+    trigger: { platform: time, at: "06:30:00" }
+</code>
+
+==== Fotos ====
+
+{{garten:kuerbis_2026.jpg?300 |Ernte 2026}}
+{{ garten:beetplan.png?400 |Beetplan}}
+{{garten:aussaat.pdf|Aussaatkalender (PDF)}}
+
+> Tipp vom Nachbarn: Kürbisse nie von oben gießen,
+> sonst droht Mehltau.
+>> Und Stroh unterlegen, damit die Früchte nicht faulen.
+
+----
+
+===== Teil 2: Grenzfälle =====
+
+==== Formatierung ====
+
+Nicht geschlossen bleibt Text: 3 ** 4 und 10 // 2 und ein einzelnes __ Zeichen.
+
+Verschachtelt: **fett, //kursiv und __unterstrichen__//, wieder fett**.
+
+Über Zeilen: **dieser fette Text
+geht über zwei Zeilen**.
+
+URL in Kursiv: //mehr unter https://www.dokuwiki.org/de:wiki:syntax nachlesen//.
+
+Roh bleibt roh: %%**kein fett** [[kein link]] {{kein bild.png}}%% und <nowiki>//auch nicht//</nowiki>.
+
+Leere Marker werden nicht formatiert: **** und '''' bleiben stehen.
+
+Umlaute und Sonderzeichen: **Größe**, //Übermaß//, ''ß'', 😀 → ✓ & < > " '
+
+Kein Zeilenumbruch ohne Leerzeichen: C:\\Windows\\System32
+
+==== Links ====
+
+  * Leerzeichen und Großbuchstaben: [[Meine Neue Seite]] → ''meine_neue_seite''
+  * Relativ: [[.:geschwister]], [[..:eltern]], [[:ganz_oben]]
+  * Mit Anker und Text: [[projekte:garten:kompost#Schichten|Kompost-Schichten]]
+  * Bild als Link: [[start|{{logo.png?32&nolink}}]]
+  * Nackte URLs: https://example.org/pfad?a=1&b=2, www.example.org und (https://example.org/klammer).
+  * Pfad-Angriff wird bereinigt: [[../../etc/passwd]]
+
+==== Sicherheit ====
+
+Diese Zeilen dürfen **keinen** ausführbaren Code erzeugen:
+
+  * <script>alert('xss')</script>
+  * [[javascript:alert(1)|Klick mich]]
+  * {{javascript://evil.png}}
+  * <img src=x onerror=alert(1)>
+
+==== Tabellen ====
+
+| Zelle mit [[link|Text | Pipe]] | normale Zelle |
+| %%A | B%% | Pipe in Roh-Text |
+^ Zeilenkopf | Wert |
+|links  |  rechts|  mitte  |
+| ohne Abschluss am Ende
+
+==== Code ====
+
+<code>
+Hier gilt **keine** Wiki-Syntax:
+  * keine Liste
+====== keine Überschrift ======
+<script>bleibt Text</script>
+</code>
+
+  Vorformatiert mit 2 Leerzeichen.
+	Und mit Tabulator.
+
+==== Ende ====
+
+Nicht geschlossener Code-Block am Seitenende:
+
+<code text>
+läuft bis zum Ende der Datei

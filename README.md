@@ -18,8 +18,14 @@ pumpkin_seeds/
 │   │   ├── src/html.rs     HTML-Renderer
 │   │   └── tests/          Tests
 │   └── cli/           # Kommandozeilen-Tool `pumpkin`
-└── examples/syntax.txt  # Beispielseite mit allen Elementen
+└── examples/
+    ├── syntax.txt       # Übersicht aller Syntaxelemente
+    └── testseite.txt    # realistische Seite + Grenzfälle (wird bei `cargo test` geprüft)
 ```
+
+Jede `.txt`-Datei in `examples/` wird bei `cargo test` automatisch gerendert und auf
+unsichere Ausgabe geprüft (`crates/markup/tests/examples.rs`). Für `testseite.txt` gibt es
+zusätzlich konkrete Erwartungen. Neue Grenzfälle trägt man am besten dort ein.
 
 Ablauf: **Text → Block-Parser → Inline-Parser → AST → HTML-Renderer**.
 Weil der AST ein eigener Zwischenschritt ist, kommen später weitere Ausgaben dazu,
@@ -32,6 +38,7 @@ cargo test                                        # alle Tests
 cargo run -p pumpkin-cli -- examples/syntax.txt   # HTML ausgeben
 cargo run -p pumpkin-cli -- examples/syntax.txt --standalone > syntax.html   # fertige Seite
 cargo run -p pumpkin-cli -- examples/syntax.txt --ast                        # Syntaxbaum ansehen
+cargo run -p pumpkin-cli -- examples/testseite.txt --page projekte:garten:kuerbis -s > testseite.html
 echo "**Hallo** [[welt]]" | cargo run -p pumpkin-cli -- --page projekte:start
 ```
 
