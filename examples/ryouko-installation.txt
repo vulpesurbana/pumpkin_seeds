@@ -1,0 +1,290 @@
+====== Ryouko OS 3.2 „Kirin“ – Installationsanleitung ======
+
+> **Hinweis:** Ryouko OS ist ein **fiktives** Betriebssystem. Diese Seite ist eine Testseite für
+> den Pumpkin-Seeds-Parser und zeigt, wie eine technische Dokumentation im Wiki aussehen kann.
+
+Diese Anleitung beschreibt die manuelle Installation von **Ryouko OS 3.2** auf einem
+UEFI-Rechner mit verschlüsselter Systempartition. Für die geführte Installation siehe
+[[.:installer|Grafischer Installer]], für die Zeit danach [[.:erste_schritte]].
+
+Zuletzt geprüft mit: ''ryouko-3.2.1-x86_64.iso'' · Stand: Dezember 2026 · Verantwortlich: [[team:doku|Doku-Team]]
+
+===== Übersicht =====
+
+  - [[#Voraussetzungen]]
+  - [[#Installationsmedium erstellen]]
+  - [[#Partitionierung]]
+  - [[#Basissystem installieren]]
+  - [[#System konfigurieren]]
+  - [[#Bootloader]]
+  - [[#Fehlerbehebung]]
+
+===== Voraussetzungen =====
+
+^ Komponente   ^ Minimum         ^ Empfohlen          ^ Bemerkung                      ^
+| Prozessor    | x86_64, 2 Kerne | 4 Kerne oder mehr  | ARM64 siehe [[.:arm64]]        |
+| Arbeitsspeicher | 2 GB          | 8 GB               | ab 16 GB ohne Swap möglich      |
+| Speicherplatz | 20 GB          | 64 GB SSD          | Btrfs mit Snapshots braucht Reserve |
+| Firmware     | UEFI 2.3        | UEFI mit Secure Boot | BIOS/Legacy **nicht** unterstützt |
+| Netzwerk     | – | Kabel oder WLAN     | für die Paketquellen nötig      |
+
+Außerdem brauchst du:
+
+  * einen USB-Stick mit mindestens **4 GB** (wird komplett gelöscht!)
+  * eine Internetverbindung während der Installation
+  * etwa //30 bis 45 Minuten// Zeit
+
+===== Installationsmedium erstellen =====
+
+==== 1. Abbild herunterladen ====
+
+Das aktuelle Abbild gibt es unter [[https://downloads.ryouko-os.example/3.2/|downloads.ryouko-os.example]].
+Lade sowohl die ISO-Datei als auch die Prüfsummen herunter:
+
+<code bash>
+wget https://downloads.ryouko-os.example/3.2/ryouko-3.2.1-x86_64.iso
+wget https://downloads.ryouko-os.example/3.2/SHA256SUMS
+</code>
+
+==== 2. Prüfsumme kontrollieren ====
+
+<code bash>
+sha256sum --check --ignore-missing SHA256SUMS
+</code>
+
+Die Ausgabe muss ''ryouko-3.2.1-x86_64.iso: OK'' lauten. Steht dort ''FAILED'', die Datei
+**nicht** verwenden und erneut herunterladen((Häufigste Ursache ist ein abgebrochener Download.
+Seltener ist ein beschädigter Spiegelserver – dann einen anderen aus der [[.:spiegel|Spiegelliste]] wählen.)).
+
+==== 3. USB-Stick beschreiben ====
+
+Zuerst den Gerätenamen des Sticks ermitteln:
+
+<code bash>
+lsblk -o NAME,SIZE,MODEL,TRAN
+</code>
+
+> **Achtung:** Der folgende Befehl überschreibt das Zielgerät vollständig. Ein falscher
+> Gerätename (z. B. die interne Festplatte) führt zu **Datenverlust**.
+
+<code bash>
+sudo dd if=ryouko-3.2.1-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+</code>
+
+Unter Windows funktioniert alternativ ein Tool wie Rufus im **DD-Modus**.
+
+===== Vom USB-Stick starten =====
+
+  - Rechner neu starten und das Boot-Menü öffnen (meist ''F12'', ''F11'' oder ''Esc'')
+  - Den Eintrag ''UEFI: USB …'' wählen
+  - Im Ryouko-Startmenü **Ryouko OS 3.2 Live** auswählen
+  - Nach dem Start eine Root-Konsole öffnen: ''Strg+Alt+T''
+
+Tastaturbelegung und Netzwerk prüfen:
+
+<code bash>
+ryo-keymap de-latin1
+ping -c 3 downloads.ryouko-os.example
+</code>
+
+Für WLAN steht ''ryo-net'' zur Verfügung:
+
+<code bash>
+ryo-net wifi scan
+ryo-net wifi connect "Mein WLAN"
+</code>
+
+===== Partitionierung =====
+
+In dieser Anleitung wird die NVMe-SSD ''/dev/nvme0n1'' verwendet. Bei SATA-Platten heißt das
+Gerät ''/dev/sda'', die Partitionen dann ''/dev/sda1'', ''/dev/sda2'' usw.
+
+^ Partition         ^ Größe    ^ Typ             ^ Dateisystem ^ Einhängepunkt ^
+| ''/dev/nvme0n1p1'' |  1 GiB   | EFI-System      | FAT32       | ''/boot''      |
+| ''/dev/nvme0n1p2'' |  Rest    | Linux-Dateisystem | LUKS2 → Btrfs | ''/''       |
+
+Partitionen mit ''sgdisk'' anlegen:
+
+<code bash>
+sgdisk --zap-all /dev/nvme0n1
+sgdisk -n 1:0:+1G -t 1:ef00 -c 1:EFI     /dev/nvme0n1
+sgdisk -n 2:0:0   -t 2:8309 -c 2:RYOUKO  /dev/nvme0n1
+</code>
+
+==== Verschlüsselung einrichten ====
+
+<code bash>
+cryptsetup luksFormat --type luks2 /dev/nvme0n1p2
+cryptsetup open /dev/nvme0n1p2 ryouko
+</code>
+
+Die Passphrase sollte mindestens **20 Zeichen** lang sein. Bei 2<sup>128</sup> möglichen
+Schlüsseln ist nicht die Verschlüsselung, sondern die Passphrase die Schwachstelle.
+
+==== Dateisysteme und Subvolumes ====
+
+<code bash>
+mkfs.fat -F 32 -n EFI /dev/nvme0n1p1
+mkfs.btrfs -L ryouko /dev/mapper/ryouko
+
+mount /dev/mapper/ryouko /mnt
+btrfs subvolume create /mnt/@
+btrfs subvolume create /mnt/@home
+btrfs subvolume create /mnt/@snapshots
+umount /mnt
+</code>
+
+^ Subvolume      ^ Einhängepunkt   ^ Zweck                          ^
+| ''@''          | ''/''           | Systemdateien                   |
+| ''@home''      | ''/home''       | Benutzerdaten, bleibt bei Rollback erhalten |
+| ''@snapshots'' | ''/.snapshots'' | Snapshots von ''kagami''       |
+
+<code bash>
+OPTS=noatime,compress=zstd:1
+mount -o $OPTS,subvol=@          /dev/mapper/ryouko /mnt
+mount -o $OPTS,subvol=@home      --mkdir /dev/mapper/ryouko /mnt/home
+mount -o $OPTS,subvol=@snapshots --mkdir /dev/mapper/ryouko /mnt/.snapshots
+mount --mkdir /dev/nvme0n1p1 /mnt/boot
+</code>
+
+===== Basissystem installieren =====
+
+Ryouko OS verwendet den Paketmanager ''ryo''. Die Grundinstallation erledigt ''ryo strap'':
+
+<code bash>
+ryo strap /mnt base kernel kernel-firmware btrfs-progs cryptsetup ryo-net nano
+</code>
+
+Mögliche Paketgruppen:
+
+^ Gruppe             ^ Inhalt                                   ^ Größe   ^
+| ''base''           | Init-System ''hikari'', Shell, Grundwerkzeuge |  450 MB |
+| ''desktop-sakura'' | Wayland-Desktop „Sakura“                  |  1,2 GB |
+| ''desktop-minimal''| nur Compositor und Terminal              |  180 MB |
+| ''devel''          | Compiler, ''make'', ''git''              |  900 MB |
+
+Anschließend die Einhängepunkte festschreiben und ins neue System wechseln:
+
+<code bash>
+ryo genfstab -U /mnt >> /mnt/etc/fstab
+ryo chroot /mnt
+</code>
+
+===== System konfigurieren =====
+
+Alle folgenden Befehle laufen **innerhalb** von ''ryo chroot''.
+
+==== Zeitzone, Sprache, Tastatur ====
+
+<code bash>
+ln -sf /usr/share/zoneinfo/Europe/Berlin /etc/localtime
+hwclock --systohc
+</code>
+
+Die Systemeinstellungen stehen gesammelt in einer Datei:
+
+<file toml /etc/ryouko/system.toml>
+[locale]
+lang    = "de_DE.UTF-8"
+keymap  = "de-latin1"
+console_font = "ter-v20n"
+
+[host]
+name = "kirin"
+
+[network]
+backend = "ryo-net"
+dhcp    = true
+</file>
+
+Danach die Einstellungen anwenden:
+
+<code bash>
+ryo apply
+</code>
+
+==== Benutzer anlegen ====
+
+<code bash>
+passwd                       # Root-Passwort
+useradd -m -G wheel,video,audio ryo
+passwd ryo
+</code>
+
+Damit Mitglieder der Gruppe ''wheel'' Administratorrechte bekommen, diese Zeile aktivieren:
+
+<file text /etc/sudoers.d/wheel>
+%wheel ALL=(ALL:ALL) ALL
+</file>
+
+==== Initramfs für die Verschlüsselung ====
+
+In ''/etc/hikari/initramfs.conf'' den Hook ''encrypt'' **vor** ''filesystems'' eintragen:
+
+<file ini /etc/hikari/initramfs.conf>
+HOOKS=(base udev keyboard keymap consolefont block encrypt filesystems fsck)
+</file>
+
+<code bash>
+hikari-initramfs --all
+</code>
+
+===== Bootloader =====
+
+Ryouko OS bringt den Bootloader **kagami** mit. Er erkennt Btrfs-Snapshots automatisch und
+zeigt sie im Startmenü an.
+
+<code bash>
+kagami install --esp /boot
+UUID=$(blkid -s UUID -o value /dev/nvme0n1p2)
+echo "options cryptdevice=UUID=$UUID:ryouko root=/dev/mapper/ryouko rootflags=subvol=@ rw" \
+  > /boot/loader/entries/ryouko.conf.d/options
+</code>
+
+<file ini /boot/loader/loader.conf>
+default  ryouko.conf
+timeout  3
+editor   no
+</file>
+
+Zum Abschluss:
+
+<code bash>
+exit                 # chroot verlassen
+umount -R /mnt
+cryptsetup close ryouko
+reboot
+</code>
+
+USB-Stick abziehen, sobald der Bildschirm schwarz wird. Beim nächsten Start fragt
+''kagami'' nach der Passphrase.\\
+Weiter geht es mit [[.:erste_schritte|Erste Schritte nach der Installation]].
+
+===== Fehlerbehebung =====
+
+^ Problem                                   ^ Ursache                              ^ Lösung                                         ^
+| Stick erscheint nicht im Boot-Menü        | Secure Boot blockiert unbekannten Schlüssel | Secure Boot vorübergehend deaktivieren, siehe [[.:secure_boot]] |
+| ''No such device: /dev/mapper/ryouko''     | Hook ''encrypt'' fehlt oder falsche Reihenfolge | Initramfs-Hooks prüfen, ''hikari-initramfs --all'' |
+| Tastatur bei Passphrase falsch belegt     | ''keymap'' steht hinter ''encrypt''   | ''keymap'' **vor** ''encrypt'' eintragen       |
+| ''ryo strap'' bricht mit Signaturfehler ab | veralteter Schlüsselbund im Live-System | ''ryo keyring refresh'' ausführen             |
+| WLAN findet keine Netze                   | Funkschalter / Firmware              | ''rfkill unblock wifi'', Paket ''kernel-firmware'' |
+
+Wenn nichts davon hilft, die Ausgabe von
+
+<code bash>
+journalctl -b -p err --no-pager | ryo-paste
+</code>
+
+im Forum unter [[https://forum.ryouko-os.example|forum.ryouko-os.example]] posten oder per Mail an
+<support@ryouko-os.example> schicken.
+
+----
+
+=== Siehe auch ===
+
+  * [[.:erste_schritte]] – Desktop wählen, Updates, Snapshots
+  * [[.:snapshots|Snapshots mit kagami]]
+  * [[..:start|Zurück zur Dokumentations-Startseite]]
+  * Versionshinweise: [[.:changelog#3.2.1|Changelog 3.2.1]]
+
+{{ryouko:kagami_bootmenu.png?480 |Startmenü von kagami mit Snapshots}}

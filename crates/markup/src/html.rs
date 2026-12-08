@@ -217,7 +217,8 @@ impl<'a> HtmlRenderer<'a> {
                 match label {
                     Some(l) => self.inlines(l, out),
                     None if same_page => out.push_str(&escape(anchor.as_deref().unwrap_or(""))),
-                    None => out.push_str(&escape(target)),
+                    // Wie DokuWiki: ohne Linktext nur den Seitennamen ohne Namespace zeigen
+                    None => out.push_str(&escape(id.rsplit(':').next().unwrap_or(&id))),
                 }
                 out.push_str("</a>");
             }

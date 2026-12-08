@@ -21,7 +21,8 @@ pumpkin_seeds/
 │       └── src/page.rs     Seitenvorlage mit Hell/Dunkel-Umschalter
 └── examples/
     ├── syntax.txt       # Übersicht aller Syntaxelemente
-    └── testseite.txt    # realistische Seite + Grenzfälle (wird bei `cargo test` geprüft)
+    ├── testseite.txt    # realistische Seite + Grenzfälle (wird bei `cargo test` geprüft)
+    └── ryouko-installation.txt  # technische Doku: Installation des fiktiven „Ryouko OS“
 ```
 
 Jede `.txt`-Datei in `examples/` wird bei `cargo test` automatisch gerendert und auf
@@ -40,6 +41,7 @@ cargo run -p pumpkin-cli -- examples/syntax.txt   # HTML ausgeben
 cargo run -p pumpkin-cli -- examples/syntax.txt --standalone > syntax.html   # fertige Seite
 cargo run -p pumpkin-cli -- examples/syntax.txt --ast                        # Syntaxbaum ansehen
 cargo run -p pumpkin-cli -- examples/testseite.txt --page projekte:garten:kuerbis -s > testseite.html
+cargo run -p pumpkin-cli -- examples/ryouko-installation.txt --page doku:ryouko:installation -s > ryouko.html
 echo "**Hallo** [[welt]]" | cargo run -p pumpkin-cli -- --page projekte:start
 ```
 
