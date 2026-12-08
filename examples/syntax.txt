@@ -1,0 +1,65 @@
+====== Pumpkin Seeds – Syntax-Übersicht ======
+
+Diese Seite zeigt alles, was der Parser bisher versteht. Sie ist in
+**DokuWiki-Syntax** geschrieben((Siehe https://www.dokuwiki.org/de:wiki:syntax)).
+
+===== Textformatierung =====
+
+**fett**, //kursiv//, __unterstrichen__, ''monospace'', <del>durchgestrichen</del>,
+H<sub>2</sub>O und E = mc<sup>2</sup>. Kombiniert: **fett mit //kursiv// darin**.\\
+Erzwungener Zeilenumbruch davor. %%**Das bleibt roh**%%.
+
+===== Links =====
+
+  * Interner Link: [[start]]
+  * Mit Namespace und Text: [[projekte:blender:modelle|Blender-Modelle]]
+  * Sprung zu einem Abschnitt: [[#Tabellen]]
+  * Extern: [[https://www.rust-lang.org|Rust]] oder einfach https://www.dokuwiki.org
+  * E-Mail: <kuerbis@example.org>
+
+===== Listen =====
+
+  * Ungeordnet
+    * Verschachtelt
+      * Noch tiefer
+  * Wieder oben
+
+  - Erstens
+  - Zweitens
+    - Zwei Punkt eins
+
+===== Tabellen =====
+
+^ Element      ^ Syntax          ^ Status ^
+| Überschrift  | ''====== ======'' |  fertig  |
+| Tabellen     | ''%%^%%'' und ''%%|%%'' |  fertig  |
+| Medien       | ''%%{{bild.png}}%%'' |  fertig  |
+| Interwiki    | ''%%[[wp>Rust]]%%'' |  geplant  |
+^ Zusammen über zwei Spalten  ||  :-)  |
+
+===== Code =====
+
+<code rust>
+fn main() {
+    let html = pumpkin_markup::to_html("**Hallo** Wiki");
+    println!("{html}");
+}
+</code>
+
+<file toml Cargo.toml>
+[dependencies]
+pumpkin-markup = { path = "crates/markup" }
+</file>
+
+  Eingerückter Text ist vorformatiert.
+  Hier gilt keine //Formatierung//.
+
+===== Zitate =====
+
+> Ein Wiki ist eine Sammlung von Seiten,
+> die jeder bearbeiten kann.
+>> Und Zitate lassen sich verschachteln.
+
+----
+
+{{ kuerbis.png?120 |Ein Kürbis}}
