@@ -18,6 +18,7 @@ pumpkin_seeds/
 │   │   ├── src/html.rs     HTML-Renderer
 │   │   └── tests/          Tests
 │   └── cli/           # Kommandozeilen-Tool `pumpkin`
+│       └── src/page.rs     Seitenvorlage mit Hell/Dunkel-Umschalter
 └── examples/
     ├── syntax.txt       # Übersicht aller Syntaxelemente
     └── testseite.txt    # realistische Seite + Grenzfälle (wird bei `cargo test` geprüft)
@@ -41,6 +42,9 @@ cargo run -p pumpkin-cli -- examples/syntax.txt --ast                        # S
 cargo run -p pumpkin-cli -- examples/testseite.txt --page projekte:garten:kuerbis -s > testseite.html
 echo "**Hallo** [[welt]]" | cargo run -p pumpkin-cli -- --page projekte:start
 ```
+
+Mit `--standalone` entsteht eine fertige HTML-Seite mit **Hell/Dunkel-Umschalter** oben rechts.
+Ohne eigene Wahl folgt sie der Systemeinstellung; die Wahl wird im Browser gespeichert.
 
 Als Bibliothek:
 
