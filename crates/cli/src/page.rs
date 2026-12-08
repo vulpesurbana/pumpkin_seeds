@@ -11,34 +11,31 @@
 
 use pumpkin_markup::html::escape;
 
-/// Farben als CSS-Variablen: hell als Standard, dunkel über `data-theme`
-/// oder die Systemeinstellung.
-const CSS: &str = r#":root{
-  color-scheme:light;
-  --bg:#fffdf9;--fg:#222;--muted:#555;--heading:#7a3e00;--link:#0b5cad;--link-missing:#c00;
-  --code-bg:#f6f3ee;--code-border:#e2d9cc;--border:#ccc;--th-bg:#f3e7d6;--accent:#e2a35b;
-  --btn-bg:#f3e7d6;--btn-fg:#5a2e00;
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#1b1714;--fg:#e8e2da;--muted:#b3a99c;--heading:#f0a04b;--link:#7ab8ff;--link-missing:#ff7b72;
-  --code-bg:#26211c;--code-border:#3b332a;--border:#4a4036;--th-bg:#33291f;--accent:#c97a2c;
-  --btn-bg:#33291f;--btn-fg:#f0a04b;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#1b1714;--fg:#e8e2da;--muted:#b3a99c;--heading:#f0a04b;--link:#7ab8ff;--link-missing:#ff7b72;
-    --code-bg:#26211c;--code-border:#3b332a;--border:#4a4036;--th-bg:#33291f;--accent:#c97a2c;
-    --btn-bg:#33291f;--btn-fg:#f0a04b;
-  }
-}
-body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.55;
+/// Helles Theme (Standard).
+const LIGHT_VARS: &str = "color-scheme:light;
+  --bg:#fffdf9;--fg:#222;--muted:#555;--heading:#7a3e00;--heading-glow:none;
+  --link:#0b5cad;--link-missing:#c00;--code-bg:#f6f3ee;--code-border:#e2d9cc;--code-glow:none;
+  --border:#ccc;--th-bg:#f3e7d6;--accent:#e2a35b;--btn-bg:#f3e7d6;--btn-fg:#5a2e00;
+  --selection:#f3d3a8;";
+
+/// Dunkles Theme im Cyberpunk-Stil: Onyx-Schwarz, Neon-Orange, Cyan, Magenta.
+const DARK_VARS: &str = "color-scheme:dark;
+  --bg:#0b0c0d;--fg:#d7dde3;--muted:#8b97a3;
+  --heading:#ff7a00;--heading-glow:0 0 6px rgba(255,122,0,.55),0 0 20px rgba(255,122,0,.25);
+  --link:#00e5ff;--link-missing:#ff2bd6;
+  --code-bg:#111315;--code-border:#23282d;--code-glow:inset 3px 0 0 #00e5ff;
+  --border:#2a2f35;--th-bg:#16191c;--accent:#ff7a00;--btn-bg:#111315;--btn-fg:#ff7a00;
+  --selection:rgba(0,229,255,.3);";
+
+/// Layout und Elemente – nutzen nur Variablen, gelten für beide Themes.
+const BASE_CSS: &str = r#"body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.55;
   background:var(--bg);color:var(--fg);transition:background .2s,color .2s}
-h1,h2,h3,h4,h5{color:var(--heading)}
+::selection{background:var(--selection)}
+h1,h2,h3,h4,h5{color:var(--heading);text-shadow:var(--heading-glow);letter-spacing:.02em}
+h1{border-bottom:1px solid var(--accent);padding-bottom:.3rem}
 a{color:var(--link)}
 a.wikilink2{color:var(--link-missing);border-bottom:1px dashed}
-pre{background:var(--code-bg);border:1px solid var(--code-border);padding:.6rem;overflow:auto}
+pre{background:var(--code-bg);border:1px solid var(--code-border);box-shadow:var(--code-glow);padding:.6rem;overflow:auto}
 code{background:var(--code-bg);padding:0 .2rem}
 blockquote{border-left:4px solid var(--accent);margin-left:0;padding-left:1rem;color:var(--muted)}
 table.inline{border-collapse:collapse}
@@ -75,10 +72,16 @@ label();})();"#;
 
 /// Verpackt gerendertes Wiki-HTML in eine komplette Seite.
 pub fn standalone(title: &str, body: &str) -> String {
+    // Dunkle Farben greifen bei Klick (data-theme) oder per Systemeinstellung,
+    // solange nicht ausdrücklich „hell“ gewählt wurde.
+    let css = format!(
+        ":root{{{LIGHT_VARS}}}\n:root[data-theme=\"dark\"]{{{DARK_VARS}}}\n\
+@media (prefers-color-scheme:dark){{:root:not([data-theme=\"light\"]){{{DARK_VARS}}}}}\n{BASE_CSS}"
+    );
     format!(
         "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\" />\n\
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n\
-<title>{title}</title>\n<script>{THEME_INIT}</script>\n<style>\n{CSS}\n</style>\n</head>\n<body>\n\
+<title>{title}</title>\n<script>{THEME_INIT}</script>\n<style>\n{css}\n</style>\n</head>\n<body>\n\
 <button id=\"theme-toggle\" type=\"button\">Theme</button>\n\
 <main>\n{body}</main>\n<script>{THEME_TOGGLE}</script>\n</body>\n</html>\n",
         title = escape(title)
